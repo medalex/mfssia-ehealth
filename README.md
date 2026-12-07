@@ -83,7 +83,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
 DKG_V10_TOKEN=... \
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/mfssia?sslmode=disable" \
 DATABASE_MIGRATIONS_RUN=true \
-PILOT_DEMO_SEED=true EVIDENCE_REFERENCE_TIME=2026-10-10T00:00:00Z \
+EVIDENCE_REFERENCE_TIME=2026-10-10T00:00:00Z \
 node dist/src/main.js
 ```
 

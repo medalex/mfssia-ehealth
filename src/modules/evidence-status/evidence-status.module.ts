@@ -6,12 +6,11 @@ import { PhysicianAccessModule } from '@/modules/physician-access/physician-acce
 import { EvidenceStatusController } from './evidence-status.controller';
 import { EvidenceStatusService } from './evidence-status.service';
 import { DkgModule } from '@/providers/dkg/dkg.module';
-import { PilotDemoSeedService } from './pilot-demo-seed.service';
 import { ClockModule } from '@/shared/clock/clock.module';
 
 @Module({
   imports: [AuditLogModule, ClockModule, DkgModule, LabRecordModule, PatientRecordModule, PhysicianAccessModule],
   controllers: [EvidenceStatusController],
-  providers: [EvidenceStatusService, PilotDemoSeedService],
+  providers: [EvidenceStatusService],
 })
 export class EvidenceStatusModule {}
