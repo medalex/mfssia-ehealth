@@ -30,7 +30,7 @@
 <https://mfssia.io/ontology/review-signal>
     a owl:Ontology ;
     owl:imports <https://mfssia.io/ontology/prescription> ;
-    owl:versionInfo "0.2"^^xsd:decimal ;
+    owl:versionInfo "0.3"^^xsd:decimal ;
     dc:creator "Aleksandr Kormiltsyn (aleksandr.kormiltson@taltech.ee)" ;
     dc:title "MFSSIA Review Signal Extension" ;
     rdfs:comment "Represents an agent-assisted prescription review over institutional and patient-held data, and the signal reported to the physician: detected issues with provenance, the status of each initial or discovered source, and the status of each fact required by the clinical policy." ;
@@ -107,9 +107,16 @@ rs:ApprovedDataSource
 
 rx:TrustedDataSource rdfs:subClassOf rs:ApprovedDataSource .
 
-rs:EHR
+rs:HealthRecord
     a owl:Class ;
     rdfs:subClassOf mfssia:Data ;
+    ufo:mode "UFO Mode — a health record exists only as information about its patient." ;
+    rdfs:label "HealthRecord" ;
+    rdfs:comment "Record about a patient provided by a data source. Specialized by type into EHR and PHR, mirroring rs:EHRDataSource and rs:PHRDataSource." .
+
+rs:EHR
+    a owl:Class ;
+    rdfs:subClassOf rs:HealthRecord ;
     rdfs:subClassOf [ a owl:Restriction ; owl:onProperty rs:providedBy ; owl:allValuesFrom rs:EHRDataSource ] ;
     ufo:mode "UFO Mode — an electronic health record exists only as information about its patient." ;
     rdfs:label "EHR" ;
@@ -117,7 +124,7 @@ rs:EHR
 
 rs:PHR
     a owl:Class ;
-    rdfs:subClassOf mfssia:Data ;
+    rdfs:subClassOf rs:HealthRecord ;
     rdfs:subClassOf [ a owl:Restriction ; owl:onProperty rs:providedBy ; owl:allValuesFrom rs:PHRDataSource ] ;
     owl:disjointWith rs:EHR ;
     ufo:mode "UFO Mode — a personal health record exists only as information about its patient." ;
@@ -125,7 +132,7 @@ rs:PHR
     rdfs:comment "Personal health record provided by the patient or the patient's devices, e.g., a free-text note, an uploaded report, or a device reading." .
 
 rx:LabeledRecord
-    rdfs:subClassOf [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ;
+    rdfs:subClassOf rs:HealthRecord ;
     rdfs:comment "In this extension: a record of either type that is provided by an approved source and committed in root_M; only such records can be verified against Merkle commitments." .
 
 rs:ReferencedSource
@@ -170,6 +177,17 @@ rs:ErrorResponse
     rdfs:comment "Response that reports a failure of the source. A source that does not respond at all produces no rs:DataSourceResponse and is reported with the reason rs:SourceUnavailable." .
 
 [ a owl:AllDisjointClasses ; owl:members ( rs:RecordResponse rs:SignedAbsenceStatement rs:EmptyDataResponse rs:ErrorResponse ) ] .
+
+# ── Medication classes used by the evaluation cases ───────────────────────────
+
+rx:Biguanide
+    a rx:MedicationClass, owl:NamedIndividual ;
+    rx:medicationName "Biguanide" ;
+    rx:isSubtypeOf rx:Antidiabetic ;
+    rdfs:label "Biguanide" ;
+    rdfs:comment "Biguanide ⊑ Antidiabetic. Lets an allergy record name the class of metformin (rx:hasSubstance rx:Biguanide) without covering all antidiabetic agents." .
+
+rx:Metformin rx:belongsToClass rx:Biguanide .
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CLASSES — content of the signal
@@ -275,7 +293,7 @@ rs:produces           a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain
 rs:precedesContext    a owl:ObjectProperty ; rdfs:domain rs:Review ; rdfs:range rx:EvaluationContext ;
     rdfs:label "precedesContext" ;
     rdfs:comment "Links the review to the evaluation context Γ of the subsequent ZKP proof. The review does not change what the proof establishes." .
-rs:consideredRecord     a owl:ObjectProperty ; rdfs:domain rs:Review ; rdfs:range [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ;
+rs:consideredRecord     a owl:ObjectProperty ; rdfs:domain rs:Review ; rdfs:range rs:HealthRecord ;
     rdfs:label "consideredRecord" ;
     rdfs:comment "Evidence snapshot: records retrieved and read during the review." .
 
@@ -302,13 +320,13 @@ rs:dataRetrievalFailureReason       a owl:ObjectProperty ; rdfs:domain rs:Source
 rs:hasAuthenticationOutcome   a owl:ObjectProperty ; rdfs:domain rs:SourceStatus ; rdfs:range rs:AuthenticationOutcome ; rdfs:label "hasAuthenticationOutcome" .
 rs:hasResponse        a owl:ObjectProperty ; rdfs:domain rs:SourceStatus ; rdfs:range rs:DataSourceResponse ; rdfs:label "hasResponse" .
 rs:respondedBy        a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain rs:DataSourceResponse ; rdfs:range rs:DataSource ; rdfs:label "respondedBy" .
-rs:returnedRecord     a owl:ObjectProperty ; rdfs:domain rs:RecordResponse ; rdfs:range [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ; rdfs:label "returnedRecord" .
+rs:returnedRecord     a owl:ObjectProperty ; rdfs:domain rs:RecordResponse ; rdfs:range rs:HealthRecord ; rdfs:label "returnedRecord" .
 rs:playedBy           a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain rs:ReferencedSource ; rdfs:range rs:DataSource ; rdfs:label "playedBy" .
 rs:inReview           a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain rs:ReferencedSource ; rdfs:range rs:Review ; rdfs:label "inReview" .
 rs:sourceOrigin       a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain rs:ReferencedSource ; rdfs:range rs:SourceOrigin ; rdfs:label "sourceOrigin" .
-rs:referencedIn       a owl:ObjectProperty ; rdfs:domain rs:ReferencedSource ; rdfs:range [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ;
+rs:referencedIn       a owl:ObjectProperty ; rdfs:domain rs:ReferencedSource ; rdfs:range rs:HealthRecord ;
     rdfs:label "referencedIn" ; rdfs:comment "Record in which a discovered source is referenced, e.g., a PHR note." .
-rs:providedBy         a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ; rdfs:range rs:DataSource ; rdfs:label "providedBy" .
+rs:providedBy         a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain rs:HealthRecord ; rdfs:range rs:DataSource ; rdfs:label "providedBy" .
 rs:heldBy             a owl:ObjectProperty ; rdfs:domain rs:PHR ; rdfs:range rx:Patient ; rdfs:label "heldBy" .
 
 # ── Authentication outcome (link to MFSSIA) ───────────────────────────────────
@@ -341,7 +359,11 @@ rs:periodStart        a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceState
 rs:periodEnd          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:dateTime ; rdfs:label "periodEnd" .
 rs:signature          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:string ; rdfs:label "signature" .
 rs:respondedAt        a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rs:DataSourceResponse ; rdfs:range xsd:dateTime ; rdfs:label "respondedAt" .
-rs:recordTimestamp      a owl:DatatypeProperty ; rdfs:domain [ a owl:Class ; owl:unionOf ( rs:EHR rs:PHR ) ] ; rdfs:range xsd:dateTime ; rdfs:label "recordTimestamp" ;
+rs:recordTimestamp      a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdfs:range xsd:dateTime ; rdfs:label "recordTimestamp" ;
     rdfs:comment "Time of the record; used to judge whether a value is the most recent or stale relative to rs:reviewedAt." .
+rs:data               a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdfs:range rdfs:Literal ; rdfs:label "data" ;
+    rdfs:comment "Content of a health record as provided by its data source, e.g., the free text of a PHR note, an uploaded or scanned report, or a device reading. Kept abstract; no structure is imposed on record content. Structured EHR content such as a laboratory result is described by rx:LabResult." .
+rx:hasUnit            a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rx:LabResult ; rdfs:range xsd:string ; rdfs:label "hasUnit" ;
+    rdfs:comment "Unit of a laboratory result value as reported by the source, e.g., \"mL/min/1.73m2\". Written as rx:fromUnit and rx:toUnit of rx:NumericBridge are; a value whose unit has no bridge to the policy's unit is not comparable (rs:NotComparable)." .
 rs:decisionOutcome    a owl:DatatypeProperty ; rdfs:domain rs:PhysicianDecision ; rdfs:range xsd:string ;
     rdfs:label "decisionOutcome" ; rdfs:comment "E.g., proceed, change medication, order a test." .
