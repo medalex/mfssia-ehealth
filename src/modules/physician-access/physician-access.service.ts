@@ -84,6 +84,12 @@ export class PhysicianAccessService {
     }
   }
 
+  // Evaluates the ConsentAccessSet now without recording a decision; used by token introspection to check
+  // that a decision handed over as an access token still holds (e.g. the consent was not revoked since).
+  async evaluateNow(doctorId: string, patientId: string, custodianId: string): Promise<AccessDecision> {
+    return this.evaluate(doctorId, patientId, custodianId);
+  }
+
   async getRecent(limit = 10) {
     return this.auditLog.recentAccess(limit);
   }

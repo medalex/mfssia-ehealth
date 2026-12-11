@@ -3,6 +3,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PhysicianAccessService } from './physician-access.service';
 import { CheckAccessDto } from './dto/check-access.dto';
 import { AuditLogService, validateRunId } from '@/modules/audit-log/audit-log.service';
+import { AccessTokenService } from '@/modules/access-token/access-token.service';
 
 @ApiTags('physician-access')
 @Controller('physician-access')
@@ -10,6 +11,7 @@ export class PhysicianAccessController {
   constructor(
     private readonly service: PhysicianAccessService,
     private readonly auditLog: AuditLogService,
+    private readonly tokens: AccessTokenService,
   ) {}
 
   @Get('recent')
@@ -69,11 +71,26 @@ export class PhysicianAccessController {
         organizationId: 'hospital-1',
         custodianId: 'lab-a',
         reason: 'Access granted: physician authenticated and consent covers organization and custodian',
+        accessToken: 'eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6Ii4uLiJ9...',
+        tokenType: 'Bearer',
+        expiresIn: 60,
       },
     },
   })
-  check(@Body() dto: CheckAccessDto) {
+  async check(@Body() dto: CheckAccessDto) {
     const resolvedRunId = validateRunId(dto.runId);
-    return this.service.checkAccess(dto.doctorId, dto.patientId, dto.custodianId, resolvedRunId);
+    const decision = await this.service.checkAccess(dto.doctorId, dto.patientId, dto.custodianId, resolvedRunId);
+    if (!decision.access) return decision;
+    // A granted decision is handed over as an access token for the custodian (aud); a refused one carries none.
+    return {
+      ...decision,
+      ...this.tokens.issue({
+        doctorId: dto.doctorId,
+        patientId: dto.patientId,
+        custodianId: dto.custodianId,
+        organizationId: decision.organizationId,
+        nonce: decision.nonce,
+      }),
+    };
   }
 }
