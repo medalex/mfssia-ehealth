@@ -180,14 +180,14 @@ rs:ErrorResponse
 
 # ── Medication classes used by the evaluation cases ───────────────────────────
 
-rx:Biguanide
+rx:MetforminSubstance
     a rx:MedicationClass, owl:NamedIndividual ;
-    rx:medicationName "Biguanide" ;
+    rx:medicationName "Metformin" ;
     rx:isSubtypeOf rx:Antidiabetic ;
-    rdfs:label "Biguanide" ;
-    rdfs:comment "Biguanide ⊑ Antidiabetic. Lets an allergy record name the class of metformin (rx:hasSubstance rx:Biguanide) without covering all antidiabetic agents." .
+    rdfs:label "Metformin (substance)" ;
+    rdfs:comment "Substance of rx:Metformin, as rx:Amoxicillin is of rx:AmoxicillinMed. An allergy to metformin names this substance (rx:hasSubstance rx:MetforminSubstance) without covering all antidiabetic agents." .
 
-rx:Metformin rx:belongsToClass rx:Biguanide .
+rx:Metformin rx:belongsToClass rx:MetforminSubstance .
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CLASSES — content of the signal
