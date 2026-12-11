@@ -270,6 +270,9 @@ rs:SourceUnavailable    a rs:DataRetrievalFailureReason ; rdfs:label "source una
 rs:EmptyResponse        a rs:DataRetrievalFailureReason ; rdfs:label "empty response" ;
     rdfs:comment "The source returned a rs:EmptyDataResponse: no data were retrieved, and absence is not established." ;
     skos:closeMatch dar:unknown .
+rs:SourceError          a rs:DataRetrievalFailureReason ; rdfs:label "source error" ;
+    rdfs:comment "The source returned a rs:ErrorResponse: it responded but reported a failure, so no data were retrieved." ;
+    skos:closeMatch dar:error .
 rs:MentionNotResolved   a rs:DataRetrievalFailureReason ; rdfs:label "mentioned source not resolved in the directory" ;
     skos:closeMatch dar:unknown .
 
