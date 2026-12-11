@@ -99,14 +99,16 @@ export class RxGovernanceService implements OnModuleInit {
   async queryPolicies(): Promise<unknown> {
     const sparql = `
       PREFIX rx: <https://mfssia.io/ontology/prescription#>
-      SELECT ?id ?name ?clinicalCondition ?comparisonOperator ?threshold ?deltaMax
+      SELECT ?id ?name ?appliesToMedication ?clinicalCondition ?comparisonOperator ?threshold ?thresholdUnit ?deltaMax
       WHERE {
         ?id a rx:ClinicalPolicy ;
             rx:name ?name ;
+            rx:appliesToMedication ?appliesToMedication ;
             rx:clinicalCondition ?clinicalCondition ;
             rx:comparisonOperator ?comparisonOperator ;
             rx:threshold ?threshold ;
             rx:deltaMax ?deltaMax .
+        OPTIONAL { ?id rx:thresholdUnit ?thresholdUnit }
       }
     `;
     return this.dkgService.findAssets(sparql);

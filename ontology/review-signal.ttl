@@ -368,5 +368,7 @@ rs:data               a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdf
     rdfs:comment "Content of a health record as provided by its data source, e.g., the free text of a PHR note, an uploaded or scanned report, or a device reading. Kept abstract; no structure is imposed on record content. Structured EHR content such as a laboratory result is described by rx:LabResult." .
 rx:hasUnit            a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rx:LabResult ; rdfs:range xsd:string ; rdfs:label "hasUnit" ;
     rdfs:comment "Unit of a laboratory result value as reported by the source, e.g., \"mL/min/1.73m2\". Written as rx:fromUnit and rx:toUnit of rx:NumericBridge are; a value whose unit has no bridge to the policy's unit is not comparable (rs:NotComparable)." .
+rx:thresholdUnit      a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rx:ClinicalPolicy ; rdfs:range xsd:string ; rdfs:label "thresholdUnit" ;
+    rdfs:comment "Unit in which rx:threshold of the policy is stated, e.g., \"mL/min/1.73m2\"; the policy's unit to which rx:hasUnit of a value is compared. Not rx:hasUnit, whose domain is rx:LabResult." .
 rs:decisionOutcome    a owl:DatatypeProperty ; rdfs:domain rs:PhysicianDecision ; rdfs:range xsd:string ;
     rdfs:label "decisionOutcome" ; rdfs:comment "E.g., proceed, change medication, order a test." .

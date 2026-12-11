@@ -41,6 +41,13 @@ export class CreateClinicalPolicyDto {
   @IsNumber()
   threshold: number;
 
+  // Unit in which θ is stated; a value is compared with θ only in this unit or after a
+  // governance-approved numeric bridge. Not part of the governance vector.
+  @ApiPropertyOptional({ example: 'mL/min/1.73m2' })
+  @IsString()
+  @IsOptional()
+  thresholdUnit?: string;
+
   // Optional conditional threshold expression θ(p)
   @ApiPropertyOptional({ example: 'age >= 11 ? 2000 : 500' })
   @IsString()

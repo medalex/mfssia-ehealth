@@ -11,6 +11,7 @@ export class RxPolicyDkgDto implements BaseDkgAssetDto {
   clinicalCondition: string;
   comparisonOperator: string;
   threshold: number;
+  thresholdUnit?: string;
   conditionalThreshold?: string;
   deltaMax: number;
   publishedAt: string;          // ISO 8601 — prov:generatedAtTime

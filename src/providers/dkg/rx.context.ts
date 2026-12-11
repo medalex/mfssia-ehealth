@@ -15,6 +15,7 @@ export const RX_CONTEXT = {
     '@id': 'rx:threshold',
     '@type': 'xsd:decimal',
   },
+  thresholdUnit: 'rx:thresholdUnit',
   conditionalThreshold: 'rx:conditionalThreshold',
   deltaMax: {
     '@id': 'rx:deltaMax',

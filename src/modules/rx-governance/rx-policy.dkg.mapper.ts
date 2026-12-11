@@ -18,6 +18,10 @@ export class RxPolicyDkgMapper {
       publishedAt: new Date().toISOString(),
     };
 
+    if (dto.thresholdUnit) {
+      asset.thresholdUnit = dto.thresholdUnit;
+    }
+
     if (dto.conditionalThreshold) {
       asset.conditionalThreshold = dto.conditionalThreshold;
     }
