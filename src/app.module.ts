@@ -27,6 +27,7 @@ import { LabRecordModule } from './modules/lab-record/lab-record.module';
 import { ContraindicationModule } from './modules/contraindication/contraindication.module';
 import { GovernanceSyncModule } from '@/modules/governance-sync/governance-sync.module';
 import { EvidenceStatusModule } from '@/modules/evidence-status/evidence-status.module';
+import { SourceRegistrationModule } from '@/modules/source-registration/source-registration.module';
 
 // Oracle modules require all BLOCKCHAIN_* env vars — skip them when not configured
 const blockchainEnabled = !!process.env.BLOCKCHAIN_RPC_URL;
@@ -63,6 +64,7 @@ const blockchainEnabled = !!process.env.BLOCKCHAIN_RPC_URL;
     ContraindicationModule,
     GovernanceSyncModule,
     EvidenceStatusModule,
+    SourceRegistrationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -26,6 +26,7 @@
 @prefix fhir:   <http://hl7.org/fhir/> .
 @prefix dar:    <http://terminology.hl7.org/CodeSystem/data-absent-reason#> .
 @prefix rs:     <https://mfssia.io/ontology/review-signal#> .
+@prefix sec:    <https://w3id.org/security#> .
 
 <https://mfssia.io/ontology/review-signal>
     a owl:Ontology ;
@@ -106,6 +107,38 @@ rs:ApprovedDataSource
     rdfs:comment "Data source of any type approved by governance; only records from approved sources can be admitted to root_M and verified against Merkle commitments." .
 
 rx:TrustedDataSource rdfs:subClassOf rs:ApprovedDataSource .
+
+# ── Data sources: registration (orthogonal to type and trust) ────────────────
+
+rs:RegisteredDataSource
+    a owl:Class ;
+    rdfs:subClassOf rs:DataSource ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty rx:did ; owl:someValuesFrom xsd:string ] ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty sec:verificationMethod ; owl:someValuesFrom sec:JsonWebKey ] ;
+    rx:requiresChallengeSet rs:DataSourceRegistrationSet ;
+    ufo:role "UFO Role — a data source plays this role once its system has completed rs:DataSourceRegistrationSet." ;
+    rdfs:label "RegisteredDataSource" ;
+    rdfs:comment "Data source of any type whose system is registered with MFSSIA: it is identified by a DID (rx:did) and holds the private key of at least one verification method (sec:verificationMethod, a public key given as a JSON Web Key) under which it signs, e.g., its rs:SignedAbsenceStatement responses and its requests to MFSSIA. Registration authenticates the source but does not approve it: the records of a registered source are admitted to root_M only if the source is also a rs:ApprovedDataSource." .
+
+# ── Verification keys (W3C Controlled Identifiers / DID Core, security vocabulary) ──
+
+sec:verificationMethod
+    a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://w3id.org/security#> ;
+    rdfs:label "verificationMethod" ;
+    rdfs:comment "W3C: a verification method of the subject. Used here for the verification keys of a rs:RegisteredDataSource." .
+
+sec:JsonWebKey
+    a owl:Class ;
+    rdfs:isDefinedBy <https://w3id.org/security#> ;
+    rdfs:label "JsonWebKey" ;
+    rdfs:comment "W3C: verification method whose public key is given as a JSON Web Key (sec:publicKeyJwk, RFC 7517). Its key type and algorithm are part of the key, so a source can move to another signature algorithm, e.g., a post-quantum one, by registering a new key." .
+
+sec:publicKeyJwk
+    a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://w3id.org/security#> ;
+    rdfs:label "publicKeyJwk" ;
+    rdfs:comment "W3C: the public key of a verification method as a JSON Web Key (rdf:JSON). Holds only public key parameters; the private key stays with the data source." .
 
 rs:HealthRecord
     a owl:Class ;
@@ -285,6 +318,29 @@ rs:NotComparable        a rs:FactReason ; rdfs:label "retrieved value is not com
 rs:Conflicting          a rs:FactReason ; rdfs:label "retrieved values conflict" .
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# MFSSIA CHALLENGE SET — data source registration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+rs:DataSourceRegistrationSet
+    a mfssia:ChallengeSet, owl:NamedIndividual ;
+    mfssia:holds rs:C-SRC-1 ;
+    mfssia:holds rs:C-SRC-2 ;
+    rdfs:label "Data Source Registration Set" ;
+    rdfs:comment "ALL_MANDATORY. Registers the system of a data source of any type (hospital, laboratory, PHR application or device) with MFSSIA. Completion makes the source a rs:RegisteredDataSource. It does not admit the source to S_trusted; for laboratories that is done by rx:LaboratoryChallengeSet." .
+
+rs:C-SRC-1
+    a mfssia:Challenge, owl:NamedIndividual ;
+    mfssia:challengeDetail "Register the source system: DID, data endpoint and public verification key (JWK)" ;
+    rdfs:label "C-SRC-1: Source System Registration" ;
+    rdfs:comment "Generalizes rx:C-LAB-2 to all data source types. Assigns no rx:sourceIdentifier: that identifier is committed in root_TS and belongs to trusted sources." .
+
+rs:C-SRC-2
+    a mfssia:Challenge, owl:NamedIndividual ;
+    mfssia:challengeDetail "Sign the challenge nonce with the private key of the verification key registered in C-SRC-1" ;
+    rdfs:label "C-SRC-2: Proof of Key Possession" ;
+    rdfs:comment "Shows that the registering system holds the private key of the key it registers." .
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # OBJECT PROPERTIES
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -360,7 +416,8 @@ rs:issueText        a owl:DatatypeProperty ; rdfs:domain rs:DetectedIssue ; rdfs
 rs:recordType         a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:string ; rdfs:label "recordType" .
 rs:periodStart        a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:dateTime ; rdfs:label "periodStart" .
 rs:periodEnd          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:dateTime ; rdfs:label "periodEnd" .
-rs:signature          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:string ; rdfs:label "signature" .
+rs:signature          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceStatement ; rdfs:range xsd:string ; rdfs:label "signature" ;
+    rdfs:comment "Signature of the statement by its source (rs:respondedBy). Verifies under a verification method (sec:verificationMethod) of the source as a rs:RegisteredDataSource, not under a key the response itself supplies." .
 rs:respondedAt        a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rs:DataSourceResponse ; rdfs:range xsd:dateTime ; rdfs:label "respondedAt" .
 rs:recordTimestamp      a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdfs:range xsd:dateTime ; rdfs:label "recordTimestamp" ;
     rdfs:comment "Time of the record; used to judge whether a value is the most recent or stale relative to rs:reviewedAt." .

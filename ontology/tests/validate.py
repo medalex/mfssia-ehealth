@@ -7,6 +7,9 @@ P = """PREFIX rs: <https://mfssia.io/ontology/review-signal#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX ex: <https://example.org/case#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rx: <https://mfssia.io/ontology/prescription#>
+PREFIX sec: <https://w3id.org/security#>
 """
 cases = {
  "valid: signed absence": None,
@@ -38,6 +41,15 @@ cases = {
    rs:concernsFact ex:factSteps ; prov:wasDerivedFrom ex:noteLabB . ex:factSteps a rs:RequiredFact . } ;
    DELETE DATA { ex:signal1 rs:reportedOutcome rs:NoIssueFound . } ;INSERT DATA { ex:signal1 rs:reportedOutcome rs:ReExamine . }""",
  "Scope: absence without period": "DELETE WHERE { ex:respLabB rs:periodEnd ?x . }",
+ "valid: registered data source": """INSERT DATA { ex:labB a rs:RegisteredDataSource ; rx:did "did:mfssia:source:lab-b" ;
+   sec:verificationMethod ex:keyLabB . ex:keyLabB a sec:JsonWebKey ;
+   sec:publicKeyJwk '{"kty":"EC","crv":"P-256","x":"f83O","y":"x_FE"}'^^rdf:JSON . }""",
+ "Registration: no verification key": """INSERT DATA { ex:labB a rs:RegisteredDataSource ; rx:did "did:mfssia:source:lab-b" . }""",
+ "Registration: no DID": """INSERT DATA { ex:labB a rs:RegisteredDataSource ; sec:verificationMethod ex:keyLabB .
+   ex:keyLabB a sec:JsonWebKey ; sec:publicKeyJwk '{"kty":"EC","crv":"P-256","x":"f83O","y":"x_FE"}'^^rdf:JSON . }""",
+ "Registration: private key published": """INSERT DATA { ex:labB a rs:RegisteredDataSource ; rx:did "did:mfssia:source:lab-b" ;
+   sec:verificationMethod ex:keyLabB . ex:keyLabB a sec:JsonWebKey ;
+   sec:publicKeyJwk '{"kty":"EC","crv":"P-256","x":"f83O","y":"x_FE","d":"jpsQ"}'^^rdf:JSON . }""",
 }
 for name, upd in cases.items():
     g = rdflib.Graph().parse(data=base, format="turtle")

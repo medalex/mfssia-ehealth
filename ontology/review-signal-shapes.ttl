@@ -6,15 +6,19 @@
 # of a signed absence statement (Table III of the paper). SHACL validates the
 # form of a signal, not whether its content is true; the latter is checked
 # against the MFSSIA log and the record commitments (R5).
+# The last two shapes check the registration of a data source
+# (rs:DataSourceRegistrationSet) instead of a signal.
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rx:   <https://mfssia.io/ontology/prescription#> .
 @prefix rs:   <https://mfssia.io/ontology/review-signal#> .
+@prefix sec:  <https://w3id.org/security#> .
 @prefix rss:  <https://mfssia.io/ontology/review-signal-shapes#> .
 
 <https://mfssia.io/ontology/review-signal-shapes>
@@ -22,7 +26,8 @@
     owl:imports <https://mfssia.io/ontology/review-signal> ;
     rdfs:comment "SHACL shapes for review signals (R1–R4)." ;
     sh:declare [ sh:prefix "rs" ;   sh:namespace "https://mfssia.io/ontology/review-signal#"^^xsd:anyURI ] ,
-               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] .
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+               [ sh:prefix "sec" ;  sh:namespace "https://w3id.org/security#"^^xsd:anyURI ] .
 
 # ── R1: Findings with provenance ──────────────────────────────────────────────
 rss:DetectedIssueProvenanceShape
@@ -180,3 +185,27 @@ rss:SignedAbsenceScopeShape
                   sh:message "A signed absence statement must state the start of the period." ] ;
     sh:property [ sh:path rs:periodEnd ;   sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
                   sh:message "A signed absence statement must state the end of the period." ] .
+
+# ── Registration of a data source (rs:DataSourceRegistrationSet, C-SRC-1) ──────
+# Checks a registration record before MFSSIA publishes it to the DKG. Not part of a review signal.
+rss:RegisteredDataSourceShape
+    a sh:NodeShape ;
+    sh:targetClass rs:RegisteredDataSource ;
+    sh:property [ sh:path rx:did ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^did:" ;
+                  sh:message "A registered data source must have exactly one DID (C-SRC-1)." ] ;
+    sh:property [ sh:path sec:verificationMethod ; sh:minCount 1 ; sh:class sec:JsonWebKey ;
+                  sh:message "A registered data source must have at least one verification key given as a JSON Web Key (C-SRC-1)." ] .
+
+rss:JsonWebKeyShape
+    a sh:NodeShape ;
+    sh:targetClass sec:JsonWebKey ;
+    sh:property [ sh:path sec:publicKeyJwk ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ;
+                  sh:message "A verification key must carry exactly one public key as a JSON Web Key." ] ;
+    sh:sparql [ a sh:SPARQLConstraint ;
+        sh:message "A verification key must not contain private key parameters (JWK member \"d\")." ;
+        sh:prefixes <https://mfssia.io/ontology/review-signal-shapes> ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              $this sec:publicKeyJwk ?value .
+              FILTER (REGEX(STR(?value), '"d" *:'))
+            }""" ] .
