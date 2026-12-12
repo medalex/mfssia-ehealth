@@ -11,7 +11,7 @@ export class SourceRegistrationController {
   constructor(private readonly service: SourceRegistrationService) {}
 
   @Post('challenge')
-  @ApiOperation({ summary: 'C-SRC-1: state DID and public key (JWK); returns the nonce to sign for C-SRC-2' })
+  @ApiOperation({ summary: 'C-SRC-1: state DID, name and public key (JWK); returns the nonce to sign for C-SRC-2' })
   @ApiResponse({
     status: 201,
     schema: {
@@ -24,9 +24,9 @@ export class SourceRegistrationController {
       },
     },
   })
-  @ApiResponse({ status: 400, description: 'C-SRC-1 failed: DID or key not acceptable' })
+  @ApiResponse({ status: 400, description: 'C-SRC-1 failed: DID, name or key not acceptable' })
   challenge(@Body() dto: SourceChallengeDto) {
-    return this.service.challenge(dto.did, dto.jwk);
+    return this.service.challenge(dto.did, dto.jwk, dto.name);
   }
 
   @Post('response')
@@ -40,6 +40,7 @@ export class SourceRegistrationController {
         challengeSet: 'DataSourceRegistrationSet',
         failedChallenge: null,
         did: 'did:mfssia:source:lab-a',
+        name: 'Lab A',
         kid: 'NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs',
         verificationMethod: 'did:mfssia:source:lab-a#NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs',
         UAL: 'did:dkg:context-graph:mfssia-ehealth/…',
@@ -49,6 +50,14 @@ export class SourceRegistrationController {
   })
   respond(@Body() dto: SourceResponseDto) {
     return this.service.respond(dto.challengeId, dto.signature);
+  }
+
+  @Get('sources')
+  @ApiOperation({ summary: 'Directory of registered sources (DID and name), read from the DKG; name narrows it to that name' })
+  @ApiQuery({ name: 'name', required: false, example: 'Lab B' })
+  @ApiResponse({ status: 200, schema: { example: { sources: [{ did: 'did:mfssia:source:lab-b', name: 'Lab B' }] } } })
+  sources(@Query('name') name?: string) {
+    return this.service.sources(name);
   }
 
   @Get('keys')

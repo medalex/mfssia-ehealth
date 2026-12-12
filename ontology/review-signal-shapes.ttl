@@ -19,6 +19,7 @@
 @prefix rx:   <https://mfssia.io/ontology/prescription#> .
 @prefix rs:   <https://mfssia.io/ontology/review-signal#> .
 @prefix sec:  <https://w3id.org/security#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix rss:  <https://mfssia.io/ontology/review-signal-shapes#> .
 
 <https://mfssia.io/ontology/review-signal-shapes>
@@ -193,6 +194,8 @@ rss:RegisteredDataSourceShape
     sh:targetClass rs:RegisteredDataSource ;
     sh:property [ sh:path rx:did ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^did:" ;
                   sh:message "A registered data source must have exactly one DID (C-SRC-1)." ] ;
+    sh:property [ sh:path skos:prefLabel ; sh:minCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+                  sh:message "A registered data source must have a name (skos:prefLabel, C-SRC-1)." ] ;
     sh:property [ sh:path sec:verificationMethod ; sh:minCount 1 ; sh:class sec:JsonWebKey ;
                   sh:message "A registered data source must have at least one verification key given as a JSON Web Key (C-SRC-1)." ] .
 

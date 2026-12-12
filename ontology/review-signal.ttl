@@ -118,7 +118,7 @@ rs:RegisteredDataSource
     rx:requiresChallengeSet rs:DataSourceRegistrationSet ;
     ufo:role "UFO Role — a data source plays this role once its system has completed rs:DataSourceRegistrationSet." ;
     rdfs:label "RegisteredDataSource" ;
-    rdfs:comment "Data source of any type whose system is registered with MFSSIA: it is identified by a DID (rx:did) and holds the private key of at least one verification method (sec:verificationMethod, a public key given as a JSON Web Key) under which it signs, e.g., its rs:SignedAbsenceStatement responses and its requests to MFSSIA. Registration authenticates the source but does not approve it: the records of a registered source are admitted to root_M only if the source is also a rs:ApprovedDataSource." .
+    rdfs:comment "Data source of any type whose system is registered with MFSSIA: it is identified by a DID (rx:did), named by skos:prefLabel (the name it is mentioned by in records, e.g. \"Lab B\", as the source states it) and holds the private key of at least one verification method (sec:verificationMethod, a public key given as a JSON Web Key) under which it signs, e.g., its rs:SignedAbsenceStatement responses and its requests to MFSSIA. Registration authenticates the source but does not approve it: the records of a registered source are admitted to root_M only if the source is also a rs:ApprovedDataSource." .
 
 # ── Verification keys (W3C Controlled Identifiers / DID Core, security vocabulary) ──
 
