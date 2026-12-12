@@ -87,6 +87,18 @@ export class AuditLogService {
     });
   }
 
+  // The most recent events, newest first, optionally of one type and of one run.
+  async recent(filter: { eventType?: string; runId?: string; limit?: number } = {}): Promise<AuditEvent[]> {
+    const where: Partial<Pick<AuditEvent, 'eventType' | 'runId'>> = {};
+    if (filter.eventType) where.eventType = filter.eventType;
+    if (filter.runId) where.runId = filter.runId;
+    return this.events.find({
+      where,
+      order: { createdAt: 'DESC' },
+      take: Math.max(1, Math.min(filter.limit ?? 50, 200)),
+    });
+  }
+
   async listByRunId(runId: string): Promise<AuditEvent[]> {
     return this.events.find({
       where: { runId },
