@@ -1,7 +1,11 @@
 // Globals imported explicitly: this repo has no @types/jest and tsconfig pins
 // "types": ["node"], so the ambient declarations are not in scope.
 import { describe, it, expect } from '@jest/globals';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { DkgService } from './dkg.service';
 import { DkgV10Error, DkgV10Quad } from './dkg-v10.client';
 
@@ -210,9 +214,24 @@ describe('DkgService on DKG V10 — reads', () => {
         object: '"20"^^<http://www.w3.org/2001/XMLSchema#decimal>',
       }),
     );
+  });
+
+  it('readAsset: not a UAL is 400, an asset the node does not hold 404, a failing node 503', async () => {
+    const { service, client } = makeService();
+
+    const notAUal = service.readAsset('did:dkg:hardhat1:31337/0xabc/1');
+    await expect(notAUal).rejects.toThrow(BadRequestException);
+    await expect(notAUal).rejects.toThrow(/Not a DKG V10 knowledge asset UAL/);
     await expect(
-      service.readAsset('did:dkg:hardhat1:31337/0xabc/1'),
-    ).rejects.toThrow(/Not a DKG V10 knowledge asset UAL/);
+      service.readAsset(`did:dkg:context-graph:${CG}/no-such-asset`),
+    ).rejects.toThrow(NotFoundException);
+
+    (client as any).getKnowledgeAsset = async () => {
+      throw new DkgV10Error('node down', 'GET');
+    };
+    await expect(
+      service.readAsset(`did:dkg:context-graph:${CG}/any`),
+    ).rejects.toThrow(ServiceUnavailableException);
   });
 
   it('getDkgNodeInfo returns the node status', async () => {

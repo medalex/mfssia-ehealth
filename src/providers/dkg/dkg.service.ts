@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IAssetResponse } from '../../interfaces/IAssetResponse';
 import { DkgQueryResultDto } from './dkg-query-result.dto';
@@ -6,6 +11,7 @@ import { NodeInfoResponseDto } from '@/modules/infrastructure/node.-info.dto';
 import { BaseDkgAssetDto } from './base-dkg-asset.dto';
 import { AppConfig } from '@/config/app/app-config.type';
 import { DkgV10Client, DkgV10Error, DkgV10Quad } from './dkg-v10.client';
+import { DkgUnavailableException } from '@/shared/exceptions/dkg-unavailable.exception';
 import { canonizeJsonLd, RdfFormat, rdfToQuads } from './rdf-quads';
 import {
   contentHash,
@@ -163,10 +169,18 @@ export class DkgService {
     }
   }
 
+  // A UAL that is not one gives 400, a knowledge asset the node does not hold 404, and the node failing
+  // or unreachable 503.
   async readAsset(ual: string): Promise<unknown> {
     this.logger.verbose(`📥 Reading DKG asset: ${ual}`);
+    let contextGraphId: string;
+    let name: string;
     try {
-      const { contextGraphId, name } = parseUal(ual);
+      ({ contextGraphId, name } = parseUal(ual));
+    } catch (error: any) {
+      throw new BadRequestException(error.message);
+    }
+    try {
       const [state, quads] = await Promise.all([
         this.client.getKnowledgeAsset(contextGraphId, name),
         this.client.getKnowledgeAssetQuads(contextGraphId, name),
@@ -175,11 +189,17 @@ export class DkgService {
       this.logger.verbose(`✅ Asset retrieved successfully from DKG`);
       return { UAL: ual, ...state, assertion: quads };
     } catch (error: any) {
+      if (error instanceof DkgV10Error && error.status === 404) {
+        throw new NotFoundException(`No knowledge asset ${ual}`);
+      }
       this.logger.error(
         `Failed to read asset ${ual}: ${error.message}`,
         error.stack,
       );
-      throw error;
+      throw new DkgUnavailableException(
+        `DKG unavailable while reading ${ual}`,
+        error,
+      );
     }
   }
 
