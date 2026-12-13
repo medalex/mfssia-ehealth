@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, Matches } from 'class-validator';
+import { PATIENT_DID_PATTERN } from '@/shared/utils/patient-did';
 
 export class PublishConsentDto {
   @ApiProperty({ example: '00000000-0000-0000-0004-000000000001' })
@@ -7,9 +8,9 @@ export class PublishConsentDto {
   @IsNotEmpty()
   consentId: string;
 
-  @ApiProperty({ example: '00000000-0000-0000-0000-000000000001' })
+  @ApiProperty({ example: 'did:mfssia:patient:00000000-0000-0000-0000-000000000001' })
   @IsString()
-  @IsNotEmpty()
+  @Matches(PATIENT_DID_PATTERN, { message: 'patientId must be a DID did:mfssia:patient:<patient id>' })
   patientId: string;
 
   @ApiProperty({ example: 'hospital-1' })

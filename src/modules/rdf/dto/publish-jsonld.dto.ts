@@ -24,8 +24,8 @@ export class PublishJsonLdDto {
   @IsOptional()
   dateTimes?: Record<string, string>;
 
-  // Object properties — values are IRIs (e.g. "rx:Penicillin", "urn:patient:..").
-  @ApiProperty({ example: { hasPatient: 'urn:patient:..', hasSubstance: 'rx:Penicillin' }, required: false })
+  // Object properties — values are IRIs (e.g. "rx:Penicillin", "did:mfssia:patient:..").
+  @ApiProperty({ example: { hasPatient: 'did:mfssia:patient:..', hasSubstance: 'rx:Penicillin' }, required: false })
   @IsObject()
   @IsOptional()
   iris?: Record<string, string>;

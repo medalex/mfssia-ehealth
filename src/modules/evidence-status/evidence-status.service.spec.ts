@@ -5,7 +5,7 @@ import { EvidenceStatusService } from './evidence-status.service';
 
 describe('EvidenceStatusService', () => {
   const context = {
-    patientId: '00000000-0000-0000-0000-000000000001',
+    patientId: 'did:mfssia:patient:00000000-0000-0000-0000-000000000001',
     doctorId: '00000000-0000-0000-0002-000000000001',
     custodianId: 'lab-b',
     attribute: 'lab:eGFR',

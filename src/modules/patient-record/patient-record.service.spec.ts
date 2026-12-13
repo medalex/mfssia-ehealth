@@ -11,7 +11,7 @@ import { PatientRecordService } from './patient-record.service';
 // pre-change leaf/tree construction. They are hard-coded on purpose: recomputing them with
 // the current code would make the test tautological.
 describe('PatientRecordService — root invariance', () => {
-  const PATIENT = '00000000-0000-0000-0000-000000000001';
+  const PATIENT = 'did:mfssia:patient:00000000-0000-0000-0000-000000000001';
 
   // Stubs: the service only needs findAssets (allergies) and the EVM publisher (no-op here).
   const makeService = (allergies: string[]) => {

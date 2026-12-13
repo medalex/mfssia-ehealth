@@ -1,6 +1,7 @@
 // Globals imported explicitly: this repo has no @types/jest and tsconfig pins
 // "types": ["node"], so the ambient declarations are not in scope.
 import { describe, it, expect } from '@jest/globals';
+import { BadRequestException } from '@nestjs/common';
 import { LabRecordService } from './lab-record.service';
 
 // The lab tree truncated implicitly at its capacity (2^LAB_DEPTH = 8 leaves): measurements
@@ -8,7 +9,7 @@ import { LabRecordService } from './lab-record.service';
 // with a TypeError. Milder than the allergy case — a dropped measurement is one that cannot
 // be proved, so it is fail-closed — but it must say so rather than commit a partial root.
 describe('LabRecordService — capacity', () => {
-  const PATIENT = '00000000-0000-0000-0000-000000000001';
+  const PATIENT = 'did:mfssia:patient:00000000-0000-0000-0000-000000000001';
 
   const makeService = (n: number) => {
     const rows = Array.from({ length: n }, (_, i) => ({
@@ -25,6 +26,17 @@ describe('LabRecordService — capacity', () => {
     await service.onModuleInit();
 
     await expect(service.getProof(PATIENT, false)).rejects.toThrow(/9 lab measurements.*only 8 leaves/s);
+  });
+
+  it('asks the DKG for the patient by DID and refuses a patient that is not a DID', async () => {
+    const queries: string[] = [];
+    const dkg = { findAssets: async (q: string) => { queries.push(q); return { data: [] }; } } as any;
+    const service = new LabRecordService(dkg, { addRootBestEffort: async () => undefined } as any);
+    await service.onModuleInit();
+
+    await service.getProof(PATIENT, false);
+    expect(queries[0]).toContain(`rx:hasPatient <${PATIENT}>`);
+    await expect(service.getProof('00000000-0000-0000-0000-000000000001', false)).rejects.toThrow(BadRequestException);
   });
 
   it('does not treat a DKG lookup failure as an empty lab record', async () => {

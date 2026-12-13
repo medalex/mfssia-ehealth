@@ -3,6 +3,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { PatientRecordService } from './patient-record.service';
 import { AuditLogService, validateRunId } from '@/modules/audit-log/audit-log.service';
 import { PhysicianAccessService } from '@/modules/physician-access/physician-access.service';
+import { PatientDidPipe } from '@/shared/utils/patient-did';
 
 const CUSTODIAN_ATTRIBUTE_MAP: Record<string, string[]> = {
   'hospital-1': ['allergies'],
@@ -37,8 +38,8 @@ export class PatientRecordController {
   // a proof's patientRecordRoot to it (the pharmacy, which is no physician and passes no access check).
   @Get(':patientId/root')
   @ApiOperation({ summary: "The patient's current patientRecordRoot only (no allergies)" })
-  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
-  async getRoot(@Param('patientId') patientId: string) {
+  @ApiParam({ name: 'patientId', description: 'Patient DID (did:mfssia:patient:<patient id>)' })
+  async getRoot(@Param('patientId', PatientDidPipe) patientId: string) {
     const { patientRecordRoot } = await this.service.getProof(patientId, false);
     return { patientRecordRoot };
   }
@@ -48,9 +49,9 @@ export class PatientRecordController {
     summary:
       'Patient allergy Merkle proof (patientRecordRoot + leaves + membership) built from DKG allergies',
   })
-  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
+  @ApiParam({ name: 'patientId', description: 'Patient DID (did:mfssia:patient:<patient id>)' })
   async getProof(
-    @Param('patientId') patientId: string,
+    @Param('patientId', PatientDidPipe) patientId: string,
     @Query('doctorId') doctorId: string,
     @Query('custodianId') custodianId: string,
     @Query('runId') runId?: string,

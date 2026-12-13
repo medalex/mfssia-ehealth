@@ -3,6 +3,7 @@ import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { LabRecordService } from './lab-record.service';
 import { AuditLogService, validateRunId } from '@/modules/audit-log/audit-log.service';
 import { PhysicianAccessService } from '@/modules/physician-access/physician-access.service';
+import { PatientDidPipe } from '@/shared/utils/patient-did';
 
 @ApiTags('lab-record')
 @Controller('lab-record')
@@ -26,8 +27,8 @@ export class LabRecordController {
   // proof's labRecordRoot to it (the pharmacy, which is no physician and passes no access check).
   @Get(':patientId/root')
   @ApiOperation({ summary: "The patient's current labRecordRoot only (no measurements)" })
-  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
-  async getRoot(@Param('patientId') patientId: string) {
+  @ApiParam({ name: 'patientId', description: 'Patient DID (did:mfssia:patient:<patient id>)' })
+  async getRoot(@Param('patientId', PatientDidPipe) patientId: string) {
     const { labRecordRoot } = await this.service.getProof(patientId, false);
     return { labRecordRoot };
   }
@@ -36,9 +37,9 @@ export class LabRecordController {
   @ApiOperation({
     summary: 'Patient lab record from DKG: Merkle root + per-measurement membership proofs',
   })
-  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
+  @ApiParam({ name: 'patientId', description: 'Patient DID (did:mfssia:patient:<patient id>)' })
   async getProof(
-    @Param('patientId') patientId: string,
+    @Param('patientId', PatientDidPipe) patientId: string,
     @Query('doctorId') doctorId: string,
     @Query('custodianId') custodianId: string,
     @Query('runId') runId?: string,

@@ -4,6 +4,7 @@ import { buildPoseidon } from 'circomlibjs';
 import { DkgService } from '@/providers/dkg/dkg.service';
 import { EvmPublisherService } from '@/modules/evm-publisher/evm-publisher.service';
 import { DkgUnavailableException } from '@/shared/exceptions/dkg-unavailable.exception';
+import { isPatientDid, requirePatientDid } from '@/shared/utils/patient-did';
 
 const MERKLE_DEPTH = 3; // 8 leaves, matches the circuit
 const N_MAX = 5;        // active reference slots, matches the circuit
@@ -37,6 +38,7 @@ export interface PatientRecordProof {
 // Leaf contract (shared with prover + circuit membership):
 //   leaf = Poseidon(stringToField(patientId), substanceCode)
 //   substanceCode = substanceId + 1 for known substances, else stringToField(name)
+// patientId is the patient's DID, as rx:hasPatient holds it in the DKG.
 @Injectable()
 export class PatientRecordService implements OnModuleInit {
   private readonly logger = new Logger(PatientRecordService.name);
@@ -70,11 +72,12 @@ export class PatientRecordService implements OnModuleInit {
 
   // Queries the patient's allergy substances from the DKG graph.
   private async fetchAllergies(patientId: string): Promise<string[]> {
+    requirePatientDid(patientId); // a patient DID, so it is safe as an IRI below
     const sparql = `
       PREFIX rx: <https://mfssia.io/ontology/prescription#>
       SELECT ?substance WHERE {
         ?a a rx:Allergy ;
-           rx:hasPatient <urn:patient:${patientId}> ;
+           rx:hasPatient <${patientId}> ;
            rx:hasSubstance ?substance .
       }
     `;
@@ -114,8 +117,8 @@ export class PatientRecordService implements OnModuleInit {
       const rows = result?.data ?? result;
       if (!Array.isArray(rows)) throw new Error('Unexpected DKG SPARQL response');
       return (Array.isArray(rows) ? rows : [])
-        .map((r: any) => String(r.patient ?? '').replace(/^urn:patient:/, '').trim())
-        .filter((id) => id.length > 0);
+        .map((r: any) => String(r.patient ?? '').replace(/^<|>$/g, '').trim())
+        .filter((did) => isPatientDid(did));
     } catch (e: any) {
       this.logger.warn(`Patient enumeration failed: ${e.message}`);
       throw new DkgUnavailableException('DKG unavailable while enumerating patients with allergies', e);
@@ -159,7 +162,7 @@ export class PatientRecordService implements OnModuleInit {
   // to use. Allergies are written by patient-api straight into the DKG, so mfssia never sees
   // the change — serving a proof is the moment the new root becomes relevant.
   async getProof(patientId: string, publish = true): Promise<PatientRecordProof> {
-    const patientField = this.stringToField(patientId.toLowerCase());
+    const patientField = this.stringToField(requirePatientDid(patientId).toLowerCase());
     const allergies = await this.fetchAllergies(patientId);
 
     // No truncation. Slicing to N_MAX would commit a root covering only the first N_MAX

@@ -38,7 +38,7 @@ export class RdfService {
     for (const [k, v] of Object.entries(dto.dateTimes ?? {})) {
       asset[`rx:${k}`] = { '@value': String(v), '@type': 'xsd:dateTime' };
     }
-    // Object properties → IRI references (rx:Penicillin, urn:patient:..)
+    // Object properties → IRI references (rx:Penicillin, did:mfssia:patient:..)
     for (const [k, v] of Object.entries(dto.iris ?? {})) {
       asset[`rx:${k}`] = { '@id': String(v) };
     }

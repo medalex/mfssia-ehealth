@@ -4,6 +4,7 @@ import { PhysicianAccessService } from './physician-access.service';
 import { CheckAccessDto } from './dto/check-access.dto';
 import { AuditLogService, validateRunId } from '@/modules/audit-log/audit-log.service';
 import { AccessTokenService } from '@/modules/access-token/access-token.service';
+import { PatientDidPipe } from '@/shared/utils/patient-did';
 
 @ApiTags('physician-access')
 @Controller('physician-access')
@@ -23,7 +24,7 @@ export class PhysicianAccessController {
   @Get('consents/:patientId')
   @ApiOperation({ summary: 'DataSharingConsent documents (reconstructed from DKG) for a patient' })
   async getConsents(
-    @Param('patientId') patientId: string,
+    @Param('patientId', PatientDidPipe) patientId: string,
     @Query('doctorId') doctorId: string,
     @Query('custodianId') custodianId: string,
     @Query('runId') runId?: string,

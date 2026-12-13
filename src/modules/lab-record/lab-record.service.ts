@@ -4,6 +4,7 @@ import { buildPoseidon } from 'circomlibjs';
 import { DkgService } from '@/providers/dkg/dkg.service';
 import { EvmPublisherService } from '@/modules/evm-publisher/evm-publisher.service';
 import { DkgUnavailableException } from '@/shared/exceptions/dkg-unavailable.exception';
+import { isPatientDid, requirePatientDid } from '@/shared/utils/patient-did';
 
 const LAB_DEPTH = 3; // 8 leaves; matches the circuit
 
@@ -27,6 +28,7 @@ export interface LabRecordProof {
 // so the lab value the ZKP consumes is bound to the committed record.
 // Leaf contract (shared with prover + circuit):
 //   leaf = Poseidon(stringToField(patientId), stringToField(metric), floor(value))
+// patientId is the patient's DID, as rx:hasPatient holds it in the DKG.
 @Injectable()
 export class LabRecordService implements OnModuleInit {
   private readonly logger = new Logger(LabRecordService.name);
@@ -64,11 +66,12 @@ export class LabRecordService implements OnModuleInit {
     patientId: string,
     custodianId?: string,
   ): Promise<{ metric: string; value: number; unit: string; measuredBy: string; measuredAt: string | null }[]> {
+    requirePatientDid(patientId); // a patient DID, so it is safe as an IRI below
     const sparql = `
       PREFIX rx: <https://mfssia.io/ontology/prescription#>
       SELECT ?metric ?value ?unit ?src ?ts WHERE {
         ?l a rx:LabResult ;
-           rx:hasPatient <urn:patient:${patientId}> ;
+           rx:hasPatient <${patientId}> ;
            rx:hasMetric ?metric ;
            rx:hasValue ?value .
         OPTIONAL { ?l rx:hasUnit ?unit }
@@ -113,8 +116,8 @@ export class LabRecordService implements OnModuleInit {
       const rows = result?.data ?? result;
       if (!Array.isArray(rows)) throw new Error('Unexpected DKG SPARQL response');
       return (Array.isArray(rows) ? rows : [])
-        .map((r: any) => this.clean(String(r.patient ?? '')).replace(/^urn:patient:/, '').trim())
-        .filter((id) => id.length > 0);
+        .map((r: any) => this.clean(String(r.patient ?? '')).replace(/^<|>$/g, '').trim())
+        .filter((did) => isPatientDid(did));
     } catch (e: any) {
       this.logger.warn(`Lab patient enumeration failed: ${e.message}`);
       throw new DkgUnavailableException('DKG unavailable while enumerating patients with lab results', e);
@@ -150,7 +153,7 @@ export class LabRecordService implements OnModuleInit {
   // See PatientRecordService.getProof — lab results are written by lab-api into the DKG, so
   // serving the proof is where the new root gets published to the verifier.
   async getProof(patientId: string, publish = true, custodianId?: string): Promise<LabRecordProof> {
-    const patientField = this.stringToField(patientId.toLowerCase());
+    const patientField = this.stringToField(requirePatientDid(patientId).toLowerCase());
     const raw = await this.fetchRaw(patientId);
 
     const size = 1 << LAB_DEPTH;
