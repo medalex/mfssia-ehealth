@@ -33,6 +33,16 @@ export class PatientRecordController {
     return this.service.listRoots();
   }
 
+  // Open: only the root, a hash of the patient's allergy record that tells nothing of its contents. A verifier pins
+  // a proof's patientRecordRoot to it (the pharmacy, which is no physician and passes no access check).
+  @Get(':patientId/root')
+  @ApiOperation({ summary: "The patient's current patientRecordRoot only (no allergies)" })
+  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
+  async getRoot(@Param('patientId') patientId: string) {
+    const { patientRecordRoot } = await this.service.getProof(patientId, false);
+    return { patientRecordRoot };
+  }
+
   @Get(':patientId/proof')
   @ApiOperation({
     summary:

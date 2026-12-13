@@ -44,4 +44,14 @@ describe('PatientRecordController protected proof read', () => {
       doctorId: 'doctor-1', custodianId: 'lab-a', outcome: 'not_custodian',
     }));
   });
+
+  it('gives the root alone, openly: no allergies, no access check', async () => {
+    const patientRecord = { getProof: jest.fn(async () => ({ patientRecordRoot: 'root', substances: ['1'] })) };
+    const access = { checkAccess: jest.fn() };
+    const controller = new PatientRecordController(patientRecord as any, {} as any, access as any);
+
+    await expect(controller.getRoot('patient-1')).resolves.toEqual({ patientRecordRoot: 'root' });
+    expect(patientRecord.getProof).toHaveBeenCalledWith('patient-1', false);
+    expect(access.checkAccess).not.toHaveBeenCalled();
+  });
 });

@@ -22,6 +22,16 @@ export class LabRecordController {
     return this.service.listRoots();
   }
 
+  // Open: only the root, a hash of the patient's lab record that tells nothing of its contents. A verifier pins a
+  // proof's labRecordRoot to it (the pharmacy, which is no physician and passes no access check).
+  @Get(':patientId/root')
+  @ApiOperation({ summary: "The patient's current labRecordRoot only (no measurements)" })
+  @ApiParam({ name: 'patientId', description: 'Patient UUID' })
+  async getRoot(@Param('patientId') patientId: string) {
+    const { labRecordRoot } = await this.service.getProof(patientId, false);
+    return { labRecordRoot };
+  }
+
   @Get(':patientId')
   @ApiOperation({
     summary: 'Patient lab record from DKG: Merkle root + per-measurement membership proofs',
@@ -61,7 +71,9 @@ export class LabRecordController {
     const { value } = await this.auditLog.trackRead({
       patientId, doctorId, organizationId: decision.organizationId, custodianId,
       resource: 'lab-record.proof', runId: resolvedRunId ?? null,
-    }, () => this.service.getProof(patientId, true, custodianId));
+    // The proof covers all the patient's measurements, whoever holds them: its root must be one of the committed
+    // roots (listRoots) that the on-chain verifier accepts. The access check is on the custodian asked for.
+    }, () => this.service.getProof(patientId, true));
     return value;
   }
 }
