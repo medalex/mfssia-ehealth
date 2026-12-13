@@ -4,6 +4,7 @@ import { DkgService } from '@/providers/dkg/dkg.service';
 import { DkgUnavailableException } from '@/shared/exceptions/dkg-unavailable.exception';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { PhysicianRegistryService } from '../physician-registry/physician-registry.service';
+import { SourceRegistrationService, sourceDidOf } from '../source-registration/source-registration.service';
 import {
   CHALLENGE_AUTH,
   CHALLENGE_AUTHZ,
@@ -15,7 +16,8 @@ export interface AccessDecision {
   authn: boolean; // C-DOC-AUTH  — physician in registry
   // C-DOC-AUTHZ — consent covers physician's organization and custodian. null when the challenge could
   // not be evaluated at all: it reads the organization off the registry entry, so a
-  // physician who fails C-DOC-AUTH leaves nothing to check consent against. Distinct from
+  // physician who fails C-DOC-AUTH leaves nothing to check consent against; and access to a custodian that
+  // is not a registered data source is refused before consent is looked at. Distinct from
   // false, which means the consent was looked up in DKG and did not cover the org.
   authz: boolean | null;
   challengeSet: string;
@@ -28,7 +30,9 @@ export interface AccessDecision {
 // Runs the ConsentAccessSet (ALL_MANDATORY) for a physician↔patient pair.
 //   C-DOC-AUTH  — physician is a member of the governance-approved registry (root_M)
 //   C-DOC-AUTHZ — patient's DataSharingConsent (in DKG) covers the physician's organization and custodian
-// Access is granted only when both challenges pass.
+// Access is granted only when both challenges pass, and only to a custodian that is a registered data source
+// (DataSourceRegistrationSet, DID did:mfssia:source:<custodianId>): a source whose identity and key MFSSIA does
+// not know gets no access token, so no patient data goes to it or through it.
 @Injectable()
 export class PhysicianAccessService {
   private readonly logger = new Logger(PhysicianAccessService.name);
@@ -38,6 +42,7 @@ export class PhysicianAccessService {
     private readonly dkgService: DkgService,
     private readonly registry: PhysicianRegistryService,
     private readonly auditLog: AuditLogService,
+    private readonly sources: SourceRegistrationService,
   ) {}
 
   async checkAccess(
@@ -157,6 +162,21 @@ export class PhysicianAccessService {
         organizationId: null,
         custodianId,
         reason: `C-DOC-AUTH failed: physician ${doctorId} not in MFSSIA registry`,
+      };
+    }
+
+    // ── The custodian must be a registered data source ─────────────────────────
+    const sourceDid = sourceDidOf(custodianId);
+    if (!(await this.sources.isRegistered(sourceDid))) {
+      return {
+        access: false,
+        authn,
+        authz: null, // not evaluated — there is no registered source to give access to
+        challengeSet: PhysicianAccessService.CHALLENGE_SET,
+        nonce,
+        organizationId,
+        custodianId,
+        reason: `Source not registered: custodian ${custodianId} is not a registered data source (${sourceDid})`,
       };
     }
 

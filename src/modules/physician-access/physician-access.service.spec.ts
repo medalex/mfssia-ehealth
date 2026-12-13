@@ -2,12 +2,26 @@ import { describe, it, expect, jest } from '@jest/globals';
 import { PhysicianAccessService } from './physician-access.service';
 
 describe('PhysicianAccessService', () => {
-  const createService = (findAssets: (query: string) => Promise<unknown>) => {
+  const createService = (findAssets: (query: string) => Promise<unknown>, registered: string[] = ['lab-a', 'lab-b']) => {
     const auditLog = { record: jest.fn(async () => undefined), recentAccess: jest.fn() } as any;
     const registry = { findById: () => ({ organizationId: 'hospital-1' }) } as any;
     const dkg = { findAssets } as any;
-    return { service: new PhysicianAccessService(dkg, registry, auditLog), auditLog };
+    const sources = { isRegistered: async (did: string) => registered.some((c) => did === `did:mfssia:source:${c}`) } as any;
+    return { service: new PhysicianAccessService(dkg, registry, auditLog, sources), auditLog };
   };
+
+  it('refuses access to a custodian that is not a registered data source, before consent is looked at', async () => {
+    const findAssets = jest.fn(async () => ({ data: [{ c: 'urn:consent:1' }] }));
+    const { service, auditLog } = createService(findAssets, []);
+
+    const decision = await service.checkAccess('doctor-1', 'patient-1', 'lab-a');
+
+    expect(decision.access).toBe(false);
+    expect(decision.authz).toBeNull();
+    expect(decision.reason).toContain('did:mfssia:source:lab-a');
+    expect(findAssets).not.toHaveBeenCalled();
+    expect(auditLog.record).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'denied', custodianId: 'lab-a' }));
+  });
 
   it('requires consent to cover both the organization and the custodian', async () => {
     const { service, auditLog } = createService(async (query) => {

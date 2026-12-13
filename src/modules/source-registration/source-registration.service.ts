@@ -12,6 +12,11 @@ const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 
 const MAX_NAME_LENGTH = 200;
 
+// The DID of the data source a custodian id names: the custodian id of a source (the aud of its access tokens and
+// the custodian a consent covers) is the last part of its DID, e.g. lab-1 ↔ did:mfssia:source:lab-1.
+export const SOURCE_DID_PREFIX = 'did:mfssia:source:';
+export const sourceDidOf = (custodianId: string) => `${SOURCE_DID_PREFIX}${custodianId}`;
+
 export interface RegistrationChallenge {
   challengeId: string;
   challengeSet: string;
@@ -140,6 +145,11 @@ export class SourceRegistrationService {
   }
 
   // The registered verification keys of a source, from the DKG, as a JWK Set (RFC 7517).
+  // Whether the source is registered: the DKG holds at least one key registered for its DID.
+  async isRegistered(did: string): Promise<boolean> {
+    return (await this.keys(did)).keys.length > 0;
+  }
+
   async keys(did: string): Promise<{ did: string; keys: SourceJwk[] }> {
     if (!isDid(did)) throw new BadRequestException({ error: 'invalid_did', reason: 'did must be a DID (did:<method>:<id>)' });
     const sparql = `
