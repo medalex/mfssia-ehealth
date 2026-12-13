@@ -284,13 +284,13 @@ rs:Confirmed    a rs:FactConfirmationState ; rdfs:label "confirmed" .
 rs:Unconfirmed a rs:FactConfirmationState ; rdfs:label "unconfirmed" .
 rs:FactConfirmationState owl:equivalentClass [ a owl:Class ; owl:oneOf ( rs:Confirmed rs:Unconfirmed ) ] .
 
-rs:ReExamine    a rs:ReportedOutcome ; rdfs:label "re-examine" ;
+rs:IssueFound   a rs:ReportedOutcome ; rdfs:label "issue found" ;
     rdfs:comment "The signal contains at least one detected issue." .
-rs:Incomplete   a rs:ReportedOutcome ; rdfs:label "incomplete review" ;
-    rdfs:comment "At least one required fact is unconfirmed. May hold together with rs:ReExamine (R3)." .
+rs:NotConfirmed a rs:ReportedOutcome ; rdfs:label "not confirmed" ;
+    rdfs:comment "At least one required fact is unconfirmed. May hold together with rs:IssueFound (R3)." .
 rs:NoIssueFound a rs:ReportedOutcome ; rdfs:label "no issue found" ;
     rdfs:comment "Every required fact is confirmed and no issue is detected. Limited to the initial and discovered sources of the review; does not claim complete knowledge of the patient." .
-rs:ReportedOutcome owl:equivalentClass [ a owl:Class ; owl:oneOf ( rs:ReExamine rs:Incomplete rs:NoIssueFound ) ] .
+rs:ReportedOutcome owl:equivalentClass [ a owl:Class ; owl:oneOf ( rs:IssueFound rs:NotConfirmed rs:NoIssueFound ) ] .
 
 rs:Granted                 a rs:AuthenticationOutcomeType ; rdfs:label "granted" .
 rs:RefusedInvalidResponse  a rs:AuthenticationOutcomeType ; rdfs:label "refused: invalid challenge response" .
@@ -311,9 +311,11 @@ rs:MentionNotResolved   a rs:DataRetrievalFailureReason ; rdfs:label "mentioned 
 
 rs:DataNotRetrieved   a rs:FactReason ; rdfs:label "no data relevant to the fact were retrieved" ;
     skos:closeMatch dar:unknown .
+rs:NoDataSigned       a rs:FactReason ; rdfs:label "every source that may hold the data states in a signed statement that it holds none" ;
+    skos:closeMatch dar:not-performed .
 rs:Unreadable           a rs:FactReason ; rdfs:label "retrieved material is unreadable" ;
     skos:closeMatch dar:error .
-rs:Stale                a rs:FactReason ; rdfs:label "retrieved value is outdated" .
+rs:Outdated             a rs:FactReason ; rdfs:label "retrieved value is outdated" .
 rs:NotComparable        a rs:FactReason ; rdfs:label "retrieved value is not comparable (units, method, specimen)" .
 rs:Conflicting          a rs:FactReason ; rdfs:label "retrieved values conflict" .
 
@@ -361,7 +363,7 @@ rs:hasDetectedIssue         a owl:ObjectProperty ; rdfs:domain rs:ReviewSignal ;
 rs:hasSourceStatus    a owl:ObjectProperty ; rdfs:domain rs:ReviewSignal ; rdfs:range rs:SourceStatus ; rdfs:label "hasSourceStatus" .
 rs:hasFactStatus      a owl:ObjectProperty ; rdfs:domain rs:ReviewSignal ; rdfs:range rs:FactStatus ; rdfs:label "hasFactStatus" .
 rs:reportedOutcome    a owl:ObjectProperty ; rdfs:domain rs:ReviewSignal ; rdfs:range rs:ReportedOutcome ; rdfs:label "reportedOutcome" ;
-    rdfs:comment "Summary reported to the physician. Not functional: rs:ReExamine and rs:Incomplete may hold at once (R3)." .
+    rdfs:comment "Summary reported to the physician. Not functional: rs:IssueFound and rs:NotConfirmed may hold at once (R3)." .
 
 # ── Required facts ────────────────────────────────────────────────────────────
 rs:requiredBy         a owl:ObjectProperty ; rdfs:domain rs:RequiredFact ; rdfs:range rx:ClinicalPolicy ; rdfs:label "requiredBy" .
@@ -420,7 +422,7 @@ rs:signature          a owl:DatatypeProperty ; rdfs:domain rs:SignedAbsenceState
     rdfs:comment "Signature of the statement by its source (rs:respondedBy). Verifies under a verification method (sec:verificationMethod) of the source as a rs:RegisteredDataSource, not under a key the response itself supplies." .
 rs:respondedAt        a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rs:DataSourceResponse ; rdfs:range xsd:dateTime ; rdfs:label "respondedAt" .
 rs:recordTimestamp      a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdfs:range xsd:dateTime ; rdfs:label "recordTimestamp" ;
-    rdfs:comment "Time of the record; used to judge whether a value is the most recent or stale relative to rs:reviewedAt." .
+    rdfs:comment "Time of the record; used to judge whether a value is the most recent or outdated relative to rs:reviewedAt." .
 rs:data               a owl:DatatypeProperty ; rdfs:domain rs:HealthRecord ; rdfs:range rdfs:Literal ; rdfs:label "data" ;
     rdfs:comment "Content of a health record as provided by its data source, e.g., the free text of a PHR note, an uploaded or scanned report, or a device reading. Kept abstract; no structure is imposed on record content. Structured EHR content such as a laboratory result is described by rx:LabResult." .
 rx:hasUnit            a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain rx:LabResult ; rdfs:range xsd:string ; rdfs:label "hasUnit" ;

@@ -140,20 +140,20 @@ rss:ReportedOutcomeShape
               { $this rs:hasFactStatus ?s . ?s rs:confirmationState rs:Unconfirmed . }
             }""" ] ;
     sh:sparql [ a sh:SPARQLConstraint ;
-        sh:message "An issue is detected, but re-examination is not reported (R3)." ;
+        sh:message "An issue is detected, but 'issue found' is not reported (R3)." ;
         sh:prefixes <https://mfssia.io/ontology/review-signal-shapes> ;
         sh:select """
             SELECT $this WHERE {
               $this rs:hasDetectedIssue ?issue .
-              FILTER NOT EXISTS { $this rs:reportedOutcome rs:ReExamine }
+              FILTER NOT EXISTS { $this rs:reportedOutcome rs:IssueFound }
             }""" ] ;
     sh:sparql [ a sh:SPARQLConstraint ;
-        sh:message "A required fact is unconfirmed, but an incomplete review is not reported (R3)." ;
+        sh:message "A required fact is unconfirmed, but 'not confirmed' is not reported (R3)." ;
         sh:prefixes <https://mfssia.io/ontology/review-signal-shapes> ;
         sh:select """
             SELECT $this WHERE {
               $this rs:hasFactStatus ?s . ?s rs:confirmationState rs:Unconfirmed .
-              FILTER NOT EXISTS { $this rs:reportedOutcome rs:Incomplete }
+              FILTER NOT EXISTS { $this rs:reportedOutcome rs:NotConfirmed }
             }""" ] .
 
 # ── R4: Selectivity ───────────────────────────────────────────────────────────
